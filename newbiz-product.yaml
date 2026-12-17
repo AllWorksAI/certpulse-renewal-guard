@@ -1,8 +1,37 @@
 slug: certpulse-renewal-guard
 name: CertPulse Renewal Guard
-version: "0.2.0"
+version: "0.3.0"
 product_format: cli_and_github_action
 cli_entrypoints:
   certpulse: certpulse.cli:main
 smoke_commands:
   - ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]
+sales_contract:
+  product_type: open_core_cli
+  license:
+    method: command
+    issue: ["python3", "tools/issue_license.py"]
+    key_file: certpulse_license_ed25519.seed
+    offline: true
+  plans:
+    - {id: pro, price_minor: 4900, currency: USD, billing_interval: one_time, term_days: 365, entitlement: {endpoints: 0}}
+  delivery:
+    method: license_and_archive
+    instructions: "Save the licence JSON as a file and pass it with --license, or store it as the CERTPULSE_LICENSE secret in GitHub Actions."
+  activation:
+    command: ["certpulse", "license", "--license", "{license_file}", "--json"]
+    stdout_contains: "\"valid\": true"
+    without_license_command: ["certpulse", "license", "--json"]
+  policy:
+    updates: during_term
+distribution:
+  repository: https://github.com/AllWorksAI/certpulse-renewal-guard
+  install: "pip install git+https://github.com/AllWorksAI/certpulse-renewal-guard@v0.3.0\ncertpulse check --host example.com"
+  example: https://github.com/AllWorksAI/certpulse-renewal-guard/blob/v0.3.0/examples/sample-report.md
+  license: MIT core, free for up to 10 endpoints per run
+landing:
+  outcome: "Know that a TLS certificate failed to renew while you still have time to fix it. CertPulse checks the certificate each endpoint actually serves and reports when its renewal point has passed, instead of counting down days."
+  problem: "Certificate lifetimes are shrinking (200 days now, 100 in 2027, 47 in 2029) and Let's Encrypt no longer emails you before expiry. When certbot, cert-manager or a forgotten reload fails silently, a fixed \"30 days left\" alert is either always on or too late."
+  why: "Uptime monitors tell you the site is down. CertPulse tells you the renewal did not happen. Thresholds scale with each certificate's own lifetime, it runs in your CI or cron, and there is no account to create."
+  scope: "A Python command-line tool with no runtime dependencies and a GitHub Action that writes a job summary and can open an issue. Table, JSON and Markdown output. The free version checks up to 10 endpoints per run; a planned Pro licence removes the limit and adds a webhook."
+  audience: "small devops teams and MSPs looking after 5 to 200 certificates"

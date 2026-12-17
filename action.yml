@@ -18,16 +18,20 @@ inputs:
     required: false
     default: ""
   webhook:
-    description: "Webhook URL for JSON POST (Slack-compatible 'text'); Pro only"
+    description: "Webhook URL for a JSON POST when there is a problem (Slack-compatible 'text'); Pro only"
     required: false
     default: ""
+  webhook-always:
+    description: "Set to true to also post when everything is OK"
+    required: false
+    default: "false"
   fail-on:
-    description: "Fail the step on: warning | critical | never"
+    description: "Fail the step on: warning | critical | never. Config and internal errors (exit code 3) always fail it."
     required: false
     default: "warning"
 outputs:
   exit-code:
-    description: "0 ok, 1 warning, 2 critical"
+    description: "0 ok, 1 warning, 2 critical (including endpoints not checked), 3 the check did not run"
     value: ${{ steps.check.outputs.exit-code }}
   report:
     description: "Path to the markdown report"
@@ -50,19 +54,33 @@ runs:
         CP_CONFIG: ${{ inputs.config }}
         CP_HOSTS: ${{ inputs.hosts }}
         CP_WEBHOOK: ${{ inputs.webhook }}
+        CP_WEBHOOK_ALWAYS: ${{ inputs.webhook-always }}
         CP_FAIL_ON: ${{ inputs.fail-on }}
       run: |
+        # A new directory per step, so a second use in the same job keeps the first report.
+        out=$(mktemp -d "$RUNNER_TEMP/certpulse.XXXXXX")
         set +e
         args=(check --markdown)
         [ -n "$CP_CONFIG" ] && args+=(--config "$CP_CONFIG")
         for h in ${CP_HOSTS//,/ }; do args+=(--host "$h"); done
         [ -n "$CP_WEBHOOK" ] && args+=(--webhook "$CP_WEBHOOK")
-        report="$RUNNER_TEMP/certpulse-report.md"
-        certpulse "${args[@]}" > "$report"
+        [ "$CP_WEBHOOK_ALWAYS" = "true" ] && args+=(--webhook-always)
+        report="$out/report.md"
+        errors="$out/errors.txt"
+        certpulse "${args[@]}" > "$report" 2> "$errors"
         code=$?
+        cat "$errors" >&2
+        # 0/1/2 only count together with a report: a Python crash also exits 1.
+        if [ "$code" -gt 2 ] || [ ! -s "$report" ]; then
+          code=3
+          { echo "## CertPulse Renewal Guard — the check did not run"; echo
+            echo "No certificate state was determined. Fix this error first:"; echo
+            echo '```'; tail -n 20 "$errors"; echo '```'; } > "$report"
+        fi
         cat "$report" >> "$GITHUB_STEP_SUMMARY"
         echo "exit-code=$code" >> "$GITHUB_OUTPUT"
         echo "report=$report" >> "$GITHUB_OUTPUT"
+        [ "$code" -eq 3 ] && exit 3
         case "$CP_FAIL_ON" in
           never) exit 0 ;;
           critical) [ "$code" -ge 2 ] && exit "$code"; exit 0 ;;
