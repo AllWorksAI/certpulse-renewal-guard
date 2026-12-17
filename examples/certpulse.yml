@@ -1,6 +1,8 @@
 # CertPulse example config (YAML subset; JSON also accepted)
-renew_at_fraction: 0.6667   # warn when 2/3 of the cert lifetime has elapsed
-critical_days: 7            # critical when fewer days than this remain
+# The thresholds scale with each certificate's lifetime; uncomment only to override them.
+# renew_at_fraction: 0.6667   # default: 2/3 of the lifetime, 1/2 for lifetimes under 10 days
+# grace_fraction: 0.05        # default: 5% of the lifetime, at least one day
+# critical_days: 7            # default: 7, or 1/6 of the lifetime if that is shorter
 timeout: 10
 endpoints:
   - example.com

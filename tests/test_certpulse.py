@@ -6,7 +6,7 @@ import socket
 import sys
 import tempfile
 import unittest
-from types import SimpleNamespace
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
@@ -53,12 +53,12 @@ class StatusRules(unittest.TestCase):
         self.assertEqual(r.severity, "ok")
 
     def test_renewal_overdue_at_two_thirds(self):
-        r = evaluate(cert(61, 90), EP, Policy(), now=NOW)  # 67.8% elapsed, 29 days left
+        r = evaluate(cert(66, 90), EP, Policy(), now=NOW)  # 73% elapsed, 24 days left
         self.assertEqual(r.status, "RENEWAL_OVERDUE")
         self.assertEqual(r.severity, "warning")
 
     def test_renewal_overdue_47_day_cert(self):
-        r = evaluate(cert(32, 47), EP, Policy(), now=NOW)  # 15 days left: "30-day" alert would be noise
+        r = evaluate(cert(34, 47), EP, Policy(), now=NOW)  # 13 days left: "30-day" alert would be noise
         self.assertEqual(r.status, "RENEWAL_OVERDUE")
 
     def test_configurable_fraction(self):
@@ -76,17 +76,15 @@ class StatusRules(unittest.TestCase):
         self.assertEqual(evaluate(cert(100, 90), EP, Policy(), now=NOW).status, "EXPIRED")
 
     def test_hostname_mismatch(self):
-        r = evaluate(cert(10, 90, sans=("other.org",)), EP, Policy(), now=NOW)
+        r = evaluate(cert(10, 90, sans=("other.org",)), EP, Policy(), now=NOW, verify_error="self-signed certificate")
         self.assertEqual(r.status, "HOSTNAME_MISMATCH")
         r = evaluate(cert(10, 90), EP, Policy(), now=NOW, verify_error="hostname")
         self.assertEqual(r.status, "HOSTNAME_MISMATCH")
 
     def test_wildcard_matches(self):
-        ep = Endpoint("api.example.com")
-        self.assertEqual(evaluate(cert(10, 90, sans=("*.example.com",)), ep, Policy(), now=NOW).status, "OK")
-        ep = Endpoint("a.b.example.com")
-        self.assertEqual(evaluate(cert(10, 90, sans=("*.example.com",)), ep, Policy(), now=NOW).status,
-                         "HOSTNAME_MISMATCH")
+        self.assertTrue(core.hostname_matches("api.example.com", ["*.example.com"]))
+        self.assertFalse(core.hostname_matches("a.b.example.com", ["*.example.com"]))
+        self.assertFalse(core.hostname_matches("example.com", ["*.example.com"]))
 
     def test_expected_min_issued_after(self):
         ep = Endpoint("example.com", expected_min_issued_after="2026-12-15")
@@ -96,7 +94,8 @@ class StatusRules(unittest.TestCase):
     def test_handshake_error(self):
         def boom(ep, timeout):
             raise socket.timeout("timed out")
-        r = check_endpoint(EP, Policy(), fetcher=boom, now=NOW)
+        with mock.patch("time.sleep"):
+            r = check_endpoint(EP, Policy(), fetcher=boom, now=NOW)
         self.assertEqual(r.status, "HANDSHAKE_ERROR")
         self.assertEqual(core.exit_code([r]), 2)
 
@@ -106,7 +105,7 @@ class StatusRules(unittest.TestCase):
 
     def test_exit_codes(self):
         ok = evaluate(cert(10, 90), EP, Policy(), now=NOW)
-        warn = evaluate(cert(61, 90), EP, Policy(), now=NOW)
+        warn = evaluate(cert(66, 90), EP, Policy(), now=NOW)
         self.assertEqual(core.exit_code([ok]), 0)
         self.assertEqual(core.exit_code([ok, warn]), 1)
 
@@ -147,7 +146,7 @@ class CliAndLimits(unittest.TestCase):
         data = json.loads(out)
         self.assertEqual(len(data["results"]), 10)
         self.assertEqual(len(data["skipped"]), 2)
-        self.assertEqual(code, 1)  # skipped endpoints never pass silently
+        self.assertEqual(code, 2)  # skipped endpoints never pass silently
         self.assertIn("free tier", err)
 
     def test_free_exactly_10_ok(self):
@@ -175,7 +174,7 @@ class CliAndLimits(unittest.TestCase):
 
     def test_markdown_and_table(self):
         code, out, _ = self.run_cli(["check", "--markdown", "--host", "example.com"],
-                                    fetcher=lambda e, t: (cert(61, 90), None))
+                                    fetcher=lambda e, t: (cert(66, 90), None))
         self.assertEqual(code, 1)
         self.assertIn("| WARN | `example.com` | RENEWAL_OVERDUE", out)
         code, out, _ = self.run_cli(["check", "--host", "example.com:8443"])

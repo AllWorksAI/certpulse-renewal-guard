@@ -13,7 +13,8 @@ License file format (JSON)::
     {"customer": "Acme", "plan": "pro", "expires": "2027-12-31",
      "endpoints": 0, "signature": "ed25519:<base64url>"}
 
-``endpoints`` = 0 means unlimited. Legacy ``v0:`` (salted hash) signatures are rejected.
+``endpoints`` = 0 means unlimited. Only the plans in ``PAID_PLANS`` unlock anything. A license is
+not tied to a machine and can not be revoked remotely before ``expires``. Legacy ``v0:`` (salted hash) signatures are rejected.
 """
 from __future__ import annotations
 
@@ -27,6 +28,7 @@ from typing import Optional, Protocol
 from . import _ed25519
 
 FREE_ENDPOINT_LIMIT = 10
+PAID_PLANS = ("pro", "team")
 PUBLIC_KEY_HEX = "6fbd651594cf23251511ba1947a4b3822a3ca51f010fb372936011659c303c63"
 PAYLOAD_FIELDS = ("customer", "plan", "expires", "endpoints")
 
@@ -73,11 +75,13 @@ class License:
 
     @property
     def endpoint_limit(self) -> Optional[int]:
+        if not self.is_pro:
+            return FREE_ENDPOINT_LIMIT
         return None if not self.endpoints else int(self.endpoints)
 
     @property
     def is_pro(self) -> bool:
-        return self.plan in ("pro", "team")
+        return self.plan in PAID_PLANS
 
 
 class LicenseError(Exception):
@@ -103,6 +107,8 @@ def parse_license(text: str, verifier: Optional[Verifier] = None, today: Optiona
         data = json.loads(text)
     except json.JSONDecodeError as e:
         raise LicenseError(f"license is not valid JSON: {e}") from e
+    if not isinstance(data, dict):
+        raise LicenseError("license is not a JSON object")
     missing = [k for k in PAYLOAD_FIELDS if k not in data]
     if missing:
         raise LicenseError(f"license missing fields: {missing}")
@@ -124,6 +130,13 @@ def load_license(path_or_json: Optional[str]) -> Optional[License]:
     src = path_or_json or os.environ.get("CERTPULSE_LICENSE")
     if not src:
         return None
-    src = src.strip()
-    text = src if src.startswith("{") else open(os.path.expanduser(src), encoding="utf-8").read()
+    src = src.strip().removeprefix("\ufeff")  # a BOM, as some Windows tools write
+    if src.startswith("{"):
+        return parse_license(src)
+    try:
+        with open(os.path.expanduser(src), encoding="utf-8-sig") as f:
+            text = f.read()
+    except (OSError, ValueError) as e:
+        # Do not echo src: it may be a mangled license secret rather than a path.
+        raise LicenseError(f"license file can not be read: {getattr(e, 'strerror', None) or type(e).__name__}") from None
     return parse_license(text)
