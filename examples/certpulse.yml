@@ -1,0 +1,10 @@
+# CertPulse example config (YAML subset; JSON also accepted)
+renew_at_fraction: 0.6667   # warn when 2/3 of the cert lifetime has elapsed
+critical_days: 7            # critical when fewer days than this remain
+timeout: 10
+endpoints:
+  - example.com
+  - host: api.example.com
+    port: 443
+    expected_min_issued_after: 2026-12-01   # optional: you know a renewal ran after this date
+  - internal.example.com:8443

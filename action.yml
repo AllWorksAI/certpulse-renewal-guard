@@ -1,0 +1,70 @@
+name: "CertPulse Renewal Guard"
+description: "Detect silent TLS/ACME renewal failures (not just expiry countdowns) and summarize them in the job summary."
+author: "AllWorksAI"
+branding:
+  icon: "shield"
+  color: "orange"
+inputs:
+  config:
+    description: "Path to certpulse.yml / certpulse.json"
+    required: false
+    default: ""
+  hosts:
+    description: "Whitespace/comma separated host[:port] list"
+    required: false
+    default: ""
+  license:
+    description: "Pro license JSON or path (store as a secret). Unlocks unlimited endpoints and webhook."
+    required: false
+    default: ""
+  webhook:
+    description: "Webhook URL for JSON POST (Slack-compatible 'text'); Pro only"
+    required: false
+    default: ""
+  fail-on:
+    description: "Fail the step on: warning | critical | never"
+    required: false
+    default: "warning"
+outputs:
+  exit-code:
+    description: "0 ok, 1 warning, 2 critical"
+    value: ${{ steps.check.outputs.exit-code }}
+  report:
+    description: "Path to the markdown report"
+    value: ${{ steps.check.outputs.report }}
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Install certpulse
+      shell: bash
+      run: python -m pip install --quiet "${{ github.action_path }}"
+    - name: Run certpulse
+      id: check
+      shell: bash
+      env:
+        CERTPULSE_LICENSE: ${{ inputs.license }}
+        CP_CONFIG: ${{ inputs.config }}
+        CP_HOSTS: ${{ inputs.hosts }}
+        CP_WEBHOOK: ${{ inputs.webhook }}
+        CP_FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        set +e
+        args=(check --markdown)
+        [ -n "$CP_CONFIG" ] && args+=(--config "$CP_CONFIG")
+        for h in ${CP_HOSTS//,/ }; do args+=(--host "$h"); done
+        [ -n "$CP_WEBHOOK" ] && args+=(--webhook "$CP_WEBHOOK")
+        report="$RUNNER_TEMP/certpulse-report.md"
+        certpulse "${args[@]}" > "$report"
+        code=$?
+        cat "$report" >> "$GITHUB_STEP_SUMMARY"
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        echo "report=$report" >> "$GITHUB_OUTPUT"
+        case "$CP_FAIL_ON" in
+          never) exit 0 ;;
+          critical) [ "$code" -ge 2 ] && exit "$code"; exit 0 ;;
+          *) exit "$code" ;;
+        esac
