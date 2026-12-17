@@ -1,0 +1,28 @@
+name: selftest
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -v
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the action against public hosts
+        id: cp
+        uses: ./
+        with:
+          hosts: "allworksai.com, github.com"
+          fail-on: never
+      - run: echo "certpulse exit-code=${{ steps.cp.outputs.exit-code }}"
