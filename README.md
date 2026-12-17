@@ -89,7 +89,7 @@ The markdown report is written to the job summary (`$GITHUB_STEP_SUMMARY`); outp
 ### Example: daily scheduled check that opens/updates an issue
 
 ```yaml
-name: certpulse
+name: "CertPulse renewal check"
 on:
   schedule: [{cron: "17 6 * * *"}]
   workflow_dispatch:
