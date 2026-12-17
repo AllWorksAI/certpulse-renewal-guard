@@ -1,6 +1,6 @@
 slug: certpulse-renewal-guard
 name: CertPulse Renewal Guard
-version: "0.1.0"
+version: "0.2.0"
 product_format: cli_and_github_action
 cli_entrypoints:
   certpulse: certpulse.cli:main

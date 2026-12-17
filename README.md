@@ -74,7 +74,7 @@ CLI flags `--renew-at-fraction`, `--critical-days`, `--timeout` override config 
 ## GitHub Action
 
 ```yaml
-- uses: AllWorksAI/certpulse-renewal-guard@v0.1.0
+- uses: AllWorksAI/certpulse-renewal-guard@v0.2.0
   with:
     config: certpulse.yml          # and/or
     hosts: "example.com, api.example.com:8443"
@@ -102,7 +102,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: cp
-        uses: AllWorksAI/certpulse-renewal-guard@v0.1.0
+        uses: AllWorksAI/certpulse-renewal-guard@v0.2.0
         with:
           config: certpulse.yml
           fail-on: never
@@ -139,19 +139,19 @@ issued manually.
 When more than 10 endpoints are configured on the free tier, the first 10 are checked, the rest
 are listed as skipped, and the run exits with at least `1` so endpoints are never silently ignored.
 
-### License scheme (v0 — honest disclosure)
+### License scheme (v1 — Ed25519)
 
 A license is a JSON file (`--license path`, or `CERTPULSE_LICENSE` = path or raw JSON):
 
 ```json
-{"customer": "Acme", "plan": "pro", "expires": "2027-12-31", "endpoints": 0, "signature": "v0:…"}
+{"customer": "Acme", "plan": "pro", "expires": "2027-12-31", "endpoints": 0, "signature": "ed25519:…"}
 ```
 
-v0 verification is a SHA-256 integrity/format check with a salt that ships in the source. It
-catches typos and edits but is **not** cryptographic proof of purchase — anyone reading the code
-could mint one. The Pro pilot runs on trust. v1 will plug an Ed25519 public-key verifier into the
-existing `Verifier` interface (`certpulse/license.py`). An invalid or expired license falls back to
-free mode with a warning; it never breaks checks.
+Licenses are signed offline by AllWorksAI with an Ed25519 private key that is never in this
+repository. The action bundles only the public key and verifies with a dependency-free RFC 8032
+implementation (`certpulse/_ed25519.py`, tested against the RFC vectors), so license files cannot
+be forged or edited. The core stays MIT — this proves issuance, it is not DRM. An invalid or
+expired license falls back to free mode with a warning; it never breaks checks.
 
 ## Development
 
@@ -161,7 +161,7 @@ CERTPULSE_NETWORK_TESTS=1 python3 -m unittest discover -s tests   # opt-in real-
 python3 -m pip wheel . --no-deps -w dist     # build a wheel
 ```
 
-## Limitations (v0.1.0)
+## Limitations (v0.2.0)
 
 - Checks the leaf certificate only (no chain/OCSP/CT inspection yet).
 - For certificates that fail verification, decoding uses CPython's internal

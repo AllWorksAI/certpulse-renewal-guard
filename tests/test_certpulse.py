@@ -14,7 +14,16 @@ from certpulse import core  # noqa: E402
 from certpulse.cli import build_parser, run_check, render_markdown  # noqa: E402
 from certpulse.config import config_to_objects, parse_mini_yaml  # noqa: E402
 from certpulse.core import Endpoint, Policy, evaluate, check_endpoint  # noqa: E402
-from certpulse.license import LicenseError, make_license, parse_license  # noqa: E402
+from certpulse import _ed25519, license as license_mod  # noqa: E402
+from certpulse.license import Ed25519Verifier, LicenseError, make_license, parse_license  # noqa: E402
+
+TEST_SECRET = bytes(range(32))  # test-only key; production key never ships
+TEST_SIGNER = Ed25519Verifier(secret=TEST_SECRET)
+TEST_PUB_HEX = _ed25519.public_key(TEST_SECRET).hex()
+
+
+def test_license(*a, **kw):
+    return make_license(*a, verifier=TEST_SIGNER, **kw)
 
 NOW = dt.datetime(2026, 12, 17, 12, 0, tzinfo=dt.timezone.utc)
 
@@ -107,6 +116,13 @@ def args_for(argv):
 
 
 class CliAndLimits(unittest.TestCase):
+    def setUp(self):
+        self._pub = license_mod.PUBLIC_KEY_HEX
+        license_mod.PUBLIC_KEY_HEX = TEST_PUB_HEX
+
+    def tearDown(self):
+        license_mod.PUBLIC_KEY_HEX = self._pub
+
     def run_cli(self, argv, fetcher=lambda e, t: (cert(10, 90, sans=(e.host,)), None), env_license=None):
         old = os.environ.pop("CERTPULSE_LICENSE", None)
         if env_license:
@@ -140,14 +156,14 @@ class CliAndLimits(unittest.TestCase):
         self.assertEqual(len(json.loads(out)["skipped"]), 0)
 
     def test_pro_license_unlimited(self):
-        lic = json.dumps(make_license("Acme", "pro", "2099-01-01"))
+        lic = json.dumps(test_license("Acme", "pro", "2099-01-01"))
         code, out, _ = self.run_cli(self.hosts(25), env_license=lic)
         data = json.loads(out)
         self.assertEqual(len(data["results"]), 25)
         self.assertEqual(code, 0)
 
     def test_forged_license_falls_back_to_free(self):
-        lic = make_license("Acme", "pro", "2099-01-01")
+        lic = test_license("Acme", "pro", "2099-01-01")
         lic["customer"] = "Mallory"
         code, out, err = self.run_cli(self.hosts(12) + ["--license", json.dumps(lic)])
         self.assertEqual(len(json.loads(out)["results"]), 10)
@@ -184,11 +200,35 @@ class CliAndLimits(unittest.TestCase):
 
 class LicenseTests(unittest.TestCase):
     def test_roundtrip_and_expiry(self):
-        lic = parse_license(json.dumps(make_license("Acme", "team", "2027-01-01", 50)),
-                            today=dt.date(2026, 12, 1))
+        lic = parse_license(json.dumps(test_license("Acme", "team", "2027-01-01", 50)),
+                            verifier=TEST_SIGNER, today=dt.date(2026, 12, 1))
         self.assertEqual(lic.endpoint_limit, 50)
         with self.assertRaises(LicenseError):
-            parse_license(json.dumps(make_license("Acme", "pro", "2026-01-01")), today=dt.date(2026, 12, 1))
+            parse_license(json.dumps(test_license("Acme", "pro", "2026-01-01")), verifier=TEST_SIGNER,
+                          today=dt.date(2026, 12, 1))
+
+    def test_rfc8032_vector_1(self):
+        sk = bytes.fromhex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")
+        pk = bytes.fromhex("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a")
+        sig = bytes.fromhex("e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb882"
+                            "1590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b")
+        self.assertEqual(_ed25519.public_key(sk), pk)
+        self.assertEqual(_ed25519.sign(sk, b""), sig)
+        self.assertTrue(_ed25519.verify(pk, b"", sig))
+        self.assertFalse(_ed25519.verify(pk, b"x", sig))
+        self.assertFalse(_ed25519.verify(pk, b"", sig[:-1] + bytes([sig[-1] ^ 1])))
+
+    def test_production_key_rejects_test_signed_and_v0(self):
+        lic = test_license("Acme", "pro", "2099-01-01")
+        with self.assertRaises(LicenseError):
+            parse_license(json.dumps(lic))  # bundled production public key
+        lic["signature"] = "v0:" + "0" * 64
+        with self.assertRaises(LicenseError):
+            parse_license(json.dumps(lic), verifier=TEST_SIGNER)
+
+    def test_public_verifier_cannot_sign(self):
+        with self.assertRaises(LicenseError):
+            make_license("Acme", "pro", "2099-01-01")
 
 
 @unittest.skipUnless(os.environ.get("CERTPULSE_NETWORK_TESTS"), "set CERTPULSE_NETWORK_TESTS=1 to run")
