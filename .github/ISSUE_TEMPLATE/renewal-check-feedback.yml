@@ -1,0 +1,54 @@
+name: Renewal Check Edge Case or Bug Report
+description: Report a TLS/ACME renewal-check bug, unexpected exit code, or multi-address edge case without sharing secrets.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Privacy warning:** Never paste private keys, license files, webhook URLs, or sensitive internal hostnames. Redact domains/addresses where needed.
+  - type: input
+    id: version
+    attributes:
+      label: CertPulse version
+      placeholder: e.g. v0.3.0
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Invocation mode
+      options:
+        - CLI (certpulse check)
+        - GitHub Action (AllWorksAI/certpulse-renewal-guard)
+        - other
+    validations:
+      required: true
+  - type: dropdown
+    id: stack
+    attributes:
+      label: ACME client or reverse proxy stack
+      options:
+        - certbot
+        - acme.sh
+        - cert-manager
+        - Caddy
+        - Nginx Proxy Manager
+        - Traefik
+        - nginx / nginx-acme
+        - other / managed CA
+    validations:
+      required: true
+  - type: input
+    id: observed_status
+    attributes:
+      label: Observed status and exit code
+      placeholder: e.g. RENEWAL_OVERDUE (exit 1) or HANDSHAKE_ERROR (exit 2)
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened vs. what you expected
+      description: Include certificate lifetime (e.g. 90d, 6d shortlived) and redacted output/config snippet if relevant.
+    validations:
+      required: true

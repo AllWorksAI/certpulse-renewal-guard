@@ -1,0 +1,36 @@
+name: CertPulse Pro Pilot Interest (>10 Endpoints / Webhooks)
+description: Register interest or ask questions about the planned CertPulse Pro license (>10 endpoints and Slack/webhook alerts).
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The CertPulse core is **free and open source (MIT)** for up to 10 endpoints.
+        The **CertPulse Pro license ($49/yr, one-time payment)** is **planned and not purchasable yet** (checkout is not connected).
+        This issue records interest or questions only — nothing is charged. For private discussions, email `content@allworksai.com`.
+        Do **not** paste private keys, license files, or sensitive internal hostnames.
+  - type: dropdown
+    id: endpoint_count
+    attributes:
+      label: Approximate number of endpoints to check
+      options:
+        - 1-10 (covered by free tier)
+        - 11-25
+        - 26-100
+        - 100+
+    validations:
+      required: true
+  - type: textarea
+    id: alert_target
+    attributes:
+      label: Alert target / notification channel
+      placeholder: e.g. Slack incoming webhook, Microsoft Teams, Discord, GitHub Issue only
+    validations:
+      required: false
+  - type: textarea
+    id: details
+    attributes:
+      label: Stack or pilot notes
+      description: Optional details on your ACME/proxy setup or certificate lifetimes.
+    validations:
+      required: true
