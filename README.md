@@ -85,6 +85,16 @@ name lookup comes on top; its time limit is set by the operating system.
 
 ## Quick start
 
+Zero-git install from the release wheel (checksums in `SHA256SUMS.txt` on the [v0.3.0 release](https://github.com/AllWorksAI/certpulse-renewal-guard/releases/tag/v0.3.0)):
+
+```bash
+# Python 3.10+, no runtime dependencies
+pip install https://github.com/AllWorksAI/certpulse-renewal-guard/releases/download/v0.3.0/certpulse_renewal_guard-0.3.0-py3-none-any.whl
+certpulse check --host example.com
+```
+
+Or install from the immutable release tag:
+
 ```bash
 # Python 3.10+, no runtime dependencies
 pip install git+https://github.com/AllWorksAI/certpulse-renewal-guard@v0.3.0
@@ -290,3 +300,5 @@ python3 -m pip wheel . --no-deps -w dist     # build a wheel
 ## License
 
 Core: MIT (see `LICENSE`).
+
+> Canonical web guide (SC-081 & Let's Encrypt expiry email sunset): <https://allworksai.com/products/certpulse-renewal-guard/guide> · Feedback & pilot inquiry forms: <https://github.com/AllWorksAI/certpulse-renewal-guard/issues/new/choose>
