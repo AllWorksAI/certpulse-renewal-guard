@@ -283,6 +283,10 @@ python3 -m pip wheel . --no-deps -w dist     # build a wheel
   renewed long-lived certs) will show `RENEWAL_OVERDUE`; set `renew_at_fraction` for those endpoints.
 - No STARTTLS protocols (SMTP/IMAP) yet — direct TLS ports only.
 
+## Guides
+
+- [Monitoring Silent TLS & ACME Renewal Failures (Let's Encrypt expiry email sunset & SC-081 guide)](docs/sc081-letsencrypt-renewal-monitoring.md)
+
 ## License
 
 Core: MIT (see `LICENSE`).
