@@ -1,5 +1,7 @@
 # Monitoring Silent TLS & ACME Renewal Failures After Let's Encrypt Expiry Emails Ended (CA/B Forum SC-081 Guide)
 
+> Canonical web edition: <https://allworksai.com/products/certpulse-renewal-guard/guide> · Release wheel & SHA256SUMS: <https://github.com/AllWorksAI/certpulse-renewal-guard/releases/tag/v0.3.0> · Issue Forms: <https://github.com/AllWorksAI/certpulse-renewal-guard/issues/new/choose>
+
 If you relied on Let's Encrypt expiration emails to notice a broken `certbot`, `acme.sh`, `cert-manager`, Caddy, or reverse-proxy reload job, you need a different signal. Let's Encrypt ended expiration notification emails, and CA/Browser Forum ballot **SC-081** shortens the maximum public TLS certificate lifetime from **200 days (Mar 2026)** to **100 days (Mar 2027)** and **47 days (Mar 2029)**.
 
 This guide explains why fixed "alert when under 30 days remain" checks break down on shorter certificates, and how to detect silent renewal and reload failures in scheduled GitHub Actions using `AllWorksAI/certpulse-renewal-guard@v0.3.0`.
