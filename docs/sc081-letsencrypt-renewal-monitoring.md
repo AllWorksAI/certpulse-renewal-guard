@@ -106,9 +106,9 @@ When a hostname resolves to multiple IPv4/IPv6 addresses, `certpulse` checks eve
 - Checks the leaf certificate only (no full chain/OCSP/CT inspection yet).
 - **Zero telemetry**: no usage data or endpoint lists are sent to AllWorksAI.
 
-## Free tier, planned Pro tier, and feedback
+## Free and Pro features, pricing and feedback
 
 - **Free (MIT)**: up to **10 endpoints** per run, all status rules, table/JSON/Markdown output, and the composite GitHub Action.
-- **Pro ($49/year, planned — not on sale yet)**: unlimited endpoints and webhook delivery (JSON POST / Slack-compatible `text`). There is no live checkout yet.
+- **Pro** adds unlimited endpoints and webhook delivery (JSON POST with Slack-compatible `text`). It's available now through [Polar instant checkout](https://allworksai.com/products/certpulse-renewal-guard/) for a one-time payment of **49.00 USD ($49) for 365 days**. Your Ed25519-signed offline licence is delivered automatically after checkout. Purchases come with a 14-day refund guarantee.
 
-To report a false positive, request a workflow feature, or express interest in the Pro pilot, open an issue using the repository's [Issue Forms](https://github.com/AllWorksAI/certpulse-renewal-guard/issues/new/choose), email `content@allworksai.com`, or visit <https://allworksai.com/products/certpulse-renewal-guard/>.
+To report a false positive, request a workflow feature, or ask about Pro, use the repository's [Issue Forms](https://github.com/AllWorksAI/certpulse-renewal-guard/issues/new/choose) or email `content@allworksai.com`.
