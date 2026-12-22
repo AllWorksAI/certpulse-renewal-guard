@@ -222,18 +222,22 @@ itself. Simple mitigations:
 
 ## Free vs Pro
 
-| | Free (MIT) | Pro (pilot) |
+| Feature | Free (MIT) | Pro ($49 for 365 days) |
 |---|---|---|
-| All status rules, table/JSON/markdown, GitHub Action | ✅ | ✅ |
-| Endpoints per run | 10 | Unlimited |
-| `--webhook` (JSON POST, Slack-compatible `text`) | — | ✅ |
-| Priority fixes | — | ✅ |
+| CLI and composite GitHub Action | ✅ | ✅ |
+| All status rules | ✅ | ✅ |
+| Table, JSON and Markdown output | ✅ | ✅ |
+| Zero telemetry | ✅ | ✅ |
+| Endpoints per run | Up to 10 | Unlimited |
+| Webhook delivery (JSON POST with Slack-compatible `text`) via `--webhook` and `--webhook-always` | — | ✅ |
 
-**Pricing: Pro is $49 for a 1-year license (one-time payment). It can not be purchased yet**: there is
-no checkout. To join the pilot, email [content@allworksai.com](mailto:content@allworksai.com).
+**CertPulse Pro is available now** through [Polar instant checkout](https://allworksai.com/products/certpulse-renewal-guard/).
+A one-time payment of **$49 (49.00 USD)** covers 365 days and comes with a **14-day refund guarantee**.
+Your Ed25519-signed offline licence is delivered automatically after checkout.
 
-On the free tier the first 10 endpoints are checked. The rest are listed as `NOT_CHECKED`, which is
-critical: the run exits with `2`, so an unchecked endpoint never looks like a success.
+The MIT CLI and composite GitHub Action stay free for up to 10 endpoints per run.
+If you list more than 10, the free tier checks the first 10 and marks the rest as
+`NOT_CHECKED`. This is critical, so the run exits with `2` and an unchecked endpoint never looks like a success.
 
 The webhook posts when at least one endpoint is not OK. It does not send a "recovered" message,
 because CertPulse keeps no state between runs; use `--webhook-always` to get a post on every run. A
@@ -301,4 +305,4 @@ python3 -m pip wheel . --no-deps -w dist     # build a wheel
 
 Core: MIT (see `LICENSE`).
 
-> Canonical web guide (SC-081 & Let's Encrypt expiry email sunset): <https://allworksai.com/products/certpulse-renewal-guard/guide> · Feedback & pilot inquiry forms: <https://github.com/AllWorksAI/certpulse-renewal-guard/issues/new/choose>
+> Canonical web guide (SC-081 & Let's Encrypt expiry email sunset): <https://allworksai.com/products/certpulse-renewal-guard/guide> · Feedback & Pro questions: <https://github.com/AllWorksAI/certpulse-renewal-guard/issues/new/choose>
